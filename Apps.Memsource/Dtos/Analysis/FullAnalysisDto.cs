@@ -2,6 +2,7 @@
 using Newtonsoft.Json;
 
 namespace Apps.PhraseTMS.Dtos.Analysis;
+
 public class FullAnalysisDto
 {
     [Display("Settings")]
@@ -105,7 +106,7 @@ public class Data
 
     [Display("Translation memory matches")]
     [JsonProperty("transMemoryMatches", NullValueHandling = NullValueHandling.Ignore)]
-    public Matches TransMemoryMatches { get; set; } = new();
+    public TranslationMemoryMatches TransMemoryMatches { get; set; } = new();
 
     [Display("Non translatable matches")]
     [JsonProperty("nonTranslatablesMatches", NullValueHandling = NullValueHandling.Ignore)]
@@ -117,33 +118,6 @@ public class ImportStatus
     [Display("Status")]
     [JsonProperty("status")]
     public string Status { get; set; }
-}
-
-public class Matches
-{
-    [Display("Match 0")]
-    [JsonProperty("match0", NullValueHandling = NullValueHandling.Ignore)]
-    public Match Match0 { get; set; } = new();
-
-    [Display("Match 50")]
-    [JsonProperty("match50", NullValueHandling = NullValueHandling.Ignore)]
-    public Match Match50 { get; set; } = new();
-
-    [Display("Match 75")]
-    [JsonProperty("match75", NullValueHandling = NullValueHandling.Ignore)]
-    public Match Match75 { get; set; } = new();
-
-    [Display("Match 85")]
-    [JsonProperty("match85", NullValueHandling = NullValueHandling.Ignore)]
-    public Match Match85 { get; set; } = new();
-
-    [Display("Match 95")]
-    [JsonProperty("match95", NullValueHandling = NullValueHandling.Ignore)]
-    public Match Match95 { get; set; } = new();
-
-    [Display("Match 100")]
-    [JsonProperty("match100", NullValueHandling = NullValueHandling.Ignore)]
-    public Match Match100 { get; set; } = new();
 }
 
 public class Job
