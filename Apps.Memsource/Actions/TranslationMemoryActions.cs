@@ -66,22 +66,65 @@ public class TranslationMemoryActions(InvocationContext invocationContext, IFile
         return Client.ExecuteWithHandling<TranslationMemoryDto>(request);
     }
 
-    [Action("Import TMX file into TM", Description = "Imports a new TMX file into a translation memory")]
-    public async Task ImportTmx([ActionParameter] ImportTmxRequest input, [ActionParameter] ImportTmxQuery query)
+    private static readonly string[] SupportedImportExtensions =
+        [".tmx", ".xlf", ".xliff", ".mxlf", ".mxliff", ".xls", ".xlsx"];
+
+    [Action("Import file into TM", Description = "Imports a TMX, XLIFF, MXLIFF or Excel (XLSX) file into a translation memory")]
+    public async Task ImportFileIntoTm([ActionParameter] ImportTmFileRequest input, [ActionParameter] ImportTmFileQuery query)
     {
+        var extension = Path.GetExtension(input.File.Name)?.ToLowerInvariant();
+        if (string.IsNullOrEmpty(extension) || !SupportedImportExtensions.Contains(extension))
+            throw new PluginMisconfigurationException(
+                $"Unsupported file type '{extension}'. Supported formats: {string.Join(", ", SupportedImportExtensions)}.");
+
         var endpoint = $"/api2/v2/transMemories/{input.TranslationMemoryUId}/import";
         var request = new RestRequest(endpoint.WithQuery(query), Method.Post);
 
         request.AddHeader("Content-Disposition", $"filename*=UTF-8''{input.File.Name}");
         request.AddHeader("Content-Type", "application/octet-stream");
 
-        var fileBytes = fileManagementClient.DownloadAsync(input.File).Result.GetByteData().Result;
+        var fileStream = await fileManagementClient.DownloadAsync(input.File);
+        var fileBytes = await fileStream.GetByteData();
         request.AddParameter("application/octet-stream", fileBytes, ParameterType.RequestBody);
 
         await Client.PerformAsyncRequest(request);
     }
 
-    [Action("Export TM", Description = "Export selected translation memory as either a TMX or an XLSX")]
+    [Action("Align files for TM", Description = "Aligns a source and a target file and returns an XLSX file with aligned segments, which can then be imported into a translation memory")]
+    public async Task<AlignTmFilesResponse> AlignFilesForTm([ActionParameter] AlignTmFilesRequest input)
+    {
+        if (string.IsNullOrWhiteSpace(input.TargetLanguage))
+            throw new PluginMisconfigurationException("Target language must be specified.");
+
+        var sourceBytes = await (await fileManagementClient.DownloadAsync(input.SourceFile)).GetByteData();
+        var targetBytes = await (await fileManagementClient.DownloadAsync(input.TargetFile)).GetByteData();
+
+        var request = new RestRequest($"/api2/v2/transMemories/{input.TranslationMemoryUId}/align", Method.Post)
+        {
+            AlwaysMultipartFormData = true
+        };
+        request.AddFile("sourceFile", sourceBytes, input.SourceFile.Name);
+        request.AddFile("targetFile", targetBytes, input.TargetFile.Name);
+        request.AddParameter("targetLang", input.TargetLanguage);
+
+        if (!string.IsNullOrWhiteSpace(input.SourceSegmentationRuleUId))
+            request.AddParameter("segRuleSourceUid", input.SourceSegmentationRuleUId);
+        if (!string.IsNullOrWhiteSpace(input.TargetSegmentationRuleUId))
+            request.AddParameter("segRuleTargetUid", input.TargetSegmentationRuleUId);
+
+        var response = await Client.ExecuteWithHandling(request);
+        if (response.RawBytes is null || response.RawBytes.Length == 0)
+            throw new PluginApplicationException("Phrase TMS returned an empty alignment result.");
+
+        var fileName = $"{Path.GetFileNameWithoutExtension(input.SourceFile.Name)}_aligned.xlsx";
+        using var stream = new MemoryStream(response.RawBytes);
+        var file = await fileManagementClient.UploadAsync(stream,
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", fileName);
+
+        return new() { File = file };
+    }
+
+    [Action("Export TM",Description = "Export selected translation memory as either a TMX or an XLSX")]
     public async Task<ExportTranslationMemoryResponse> ExportTranslationMemory([ActionParameter] ExportTransMemoryRequest input,[ActionParameter] ExportTransMemoryBody body)
     {
         var request = new RestRequest($"/api2/v2/transMemories/{input.TranslationMemoryUId}/export", Method.Post);

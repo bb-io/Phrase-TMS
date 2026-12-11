@@ -6,12 +6,12 @@ using Blackbird.Applications.Sdk.Common.Files;
 
 namespace Apps.PhraseTMS.Models.TranslationMemories.Requests;
 
-public class ImportTmxRequest
+public class ImportTmFileRequest
 {
     [Display("Translation memory ID")]
     [DataSource(typeof(TmDataHandler))]
     public string TranslationMemoryUId { get; set; }
 
-    [Display("File")]
+    [Display("File", Description = "TMX, XLIFF, MXLIFF or Excel (XLSX/XLS) file")]
     public FileReference File { get; set; }
 }

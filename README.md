@@ -225,7 +225,8 @@ Custom fields are associated with a specific type, for example date, number, or 
 - **Search TM** Get translation memories that match search criteria.
 - **Create TM** Create a new translation memory.
 - **Get TM** Get a specific translation memory.
-- **Import TMX file into TM** Import a TMX file into a translation memory.
+- **Import file into TM** Import a TMX, XLIFF, MXLIFF or Excel (XLSX) file into a translation memory.
+- **Align files for TM** Align a source and a target file and get an XLSX file with aligned segments, which can be imported with **Import file into TM**.
 - **Export TM** Export a translation memory.
 - **Update TM from XLIFF** Update a translation memory by inserting segments from an XLIFF file.
 - **Insert text into TM** Insert a segment into a translation memory.
