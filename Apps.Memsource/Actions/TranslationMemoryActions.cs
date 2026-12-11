@@ -66,16 +66,25 @@ public class TranslationMemoryActions(InvocationContext invocationContext, IFile
         return Client.ExecuteWithHandling<TranslationMemoryDto>(request);
     }
 
-    [Action("Import TMX file into TM", Description = "Imports a new TMX file into a translation memory")]
-    public async Task ImportTmx([ActionParameter] ImportTmxRequest input, [ActionParameter] ImportTmxQuery query)
+    private static readonly string[] SupportedImportExtensions =
+        [".tmx", ".xlf", ".xliff", ".mxlf", ".mxliff", ".xls", ".xlsx"];
+
+    [Action("Import file into TM", Description = "Imports a TMX, XLIFF, MXLIFF or Excel (XLSX) file into a translation memory")]
+    public async Task ImportFileIntoTm([ActionParameter] ImportTmFileRequest input, [ActionParameter] ImportTmFileQuery query)
     {
+        var extension = Path.GetExtension(input.File.Name)?.ToLowerInvariant();
+        if (string.IsNullOrEmpty(extension) || !SupportedImportExtensions.Contains(extension))
+            throw new PluginMisconfigurationException(
+                $"Unsupported file type '{extension}'. Supported formats: {string.Join(", ", SupportedImportExtensions)}.");
+
         var endpoint = $"/api2/v2/transMemories/{input.TranslationMemoryUId}/import";
         var request = new RestRequest(endpoint.WithQuery(query), Method.Post);
 
         request.AddHeader("Content-Disposition", $"filename*=UTF-8''{input.File.Name}");
         request.AddHeader("Content-Type", "application/octet-stream");
 
-        var fileBytes = fileManagementClient.DownloadAsync(input.File).Result.GetByteData().Result;
+        var fileStream = await fileManagementClient.DownloadAsync(input.File);
+        var fileBytes = await fileStream.GetByteData();
         request.AddParameter("application/octet-stream", fileBytes, ParameterType.RequestBody);
 
         await Client.PerformAsyncRequest(request);
